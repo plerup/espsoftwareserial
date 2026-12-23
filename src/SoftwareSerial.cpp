@@ -326,6 +326,9 @@ void IRAM_ATTR UARTBase::writePeriod(
 #else
         *m_txReg = *m_txReg & ~m_txBitMask;
 #endif
+        // The stop bit ended in lazyDelay(), with interrupts enabled. An interrupt
+        // there delays this start bit edge, so time the start bit from the edge.
+        if (withStopBit && !m_invert) { m_periodStart = ticks(); }
         m_periodDuration += offCycle;
         if (withStopBit && m_invert) lazyDelay();
     }
@@ -361,8 +364,8 @@ size_t IRAM_ATTR UARTBase::write(const uint8_t* buffer, size_t size, Parity pari
     const uint32_t dataMask = ((1UL << m_dataBits) - 1);
     bool withStopBit = true;
     m_periodDuration = 0;
+    m_periodStart = ticks();
     for (size_t cnt = 0; cnt < size; ++cnt) {
-        m_periodStart = ticks();
         uint8_t byte = pgm_read_byte(buffer + cnt) & dataMask;
         // push LSB start-data-parity-stop bit pattern into uint32_t
         // Stop bits: HIGH
