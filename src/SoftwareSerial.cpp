@@ -326,6 +326,9 @@ void IRAM_ATTR UARTBase::writePeriod(
 #else
         *m_txReg = *m_txReg & ~m_txBitMask;
 #endif
+        // The stop bit ended in lazyDelay(), with interrupts enabled. An interrupt
+        // there delays this start bit edge, so time the start bit from the edge.
+        if (withStopBit && !m_invert) { m_periodStart = ticks(); }
         m_periodDuration += offCycle;
         if (withStopBit && m_invert) lazyDelay();
     }
